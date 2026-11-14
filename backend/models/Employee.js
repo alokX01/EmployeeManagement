@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 
+// Define the employee fields and the rules each saved record must follow.
 const employeeSchema = new mongoose.Schema(
   {
     name: {

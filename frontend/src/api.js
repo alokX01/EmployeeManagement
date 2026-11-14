@@ -1,5 +1,6 @@
 const API_BASE = import.meta.env.VITE_API_URL || '/api';
 
+// Send a request to Express and show the server's message when something fails.
 async function request(path, options = {}) {
   let response;
   try {
@@ -21,6 +22,7 @@ async function request(path, options = {}) {
   return result;
 }
 
+// These methods match the employee routes in backend/routes/employees.js.
 export const employeeApi = {
   list: () => request('/employees'),
   create: (employee) => request('/employees', { method: 'POST', body: JSON.stringify(employee) }),

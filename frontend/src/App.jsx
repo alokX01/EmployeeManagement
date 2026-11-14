@@ -19,6 +19,7 @@ function displayDate(value) {
   return value ? new Date(value).toLocaleDateString() : '';
 }
 
+// Main page: keeps the employee list, form, search, filter, and selected details.
 export default function App() {
   const [employees, setEmployees] = useState([]);
   const [form, setForm] = useState(blankEmployee);
@@ -30,6 +31,7 @@ export default function App() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
+  // Load the latest employee records from the Express API.
   async function loadEmployees() {
     setLoading(true);
     try {

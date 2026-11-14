@@ -3,6 +3,8 @@ const mongoose = require('mongoose');
 const Employee = require('../models/Employee');
 
 const router = express.Router();
+
+// Only these employee fields can be created or changed through the API.
 const allowedFields = [
   'name',
   'email',
@@ -33,6 +35,7 @@ function escapeRegex(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+// GET /api/employees: list employees, with optional search and status filters.
 router.get('/', async (req, res, next) => {
   try {
     const { search = '', status } = req.query;
@@ -63,6 +66,7 @@ router.get('/', async (req, res, next) => {
   }
 });
 
+// GET /api/employees/:id: return one employee by its database ID.
 router.get('/:id', async (req, res, next) => {
   try {
     if (!isValidId(req.params.id)) {
@@ -80,6 +84,7 @@ router.get('/:id', async (req, res, next) => {
   }
 });
 
+// POST /api/employees: validate and save a new employee.
 router.post('/', async (req, res, next) => {
   try {
     if (!isObjectBody(req.body)) {
@@ -93,6 +98,7 @@ router.post('/', async (req, res, next) => {
   }
 });
 
+// PUT /api/employees/:id: validate and save changes to an employee.
 router.put('/:id', async (req, res, next) => {
   try {
     if (!isValidId(req.params.id)) {
@@ -126,6 +132,7 @@ router.put('/:id', async (req, res, next) => {
   }
 });
 
+// DELETE /api/employees/:id: remove one employee.
 router.delete('/:id', async (req, res, next) => {
   try {
     if (!isValidId(req.params.id)) {
