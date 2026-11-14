@@ -63,6 +63,18 @@ For local development with Vercel's routing, install or run the Vercel CLI and u
 
 If you deploy the API to Render instead of using the Vercel backend service, create a separate Vercel project rooted at `frontend`. Set `VITE_API_URL` to `https://<your-render-service>.onrender.com/api`, then add the exact Vercel site URL to Render's `CLIENT_ORIGINS` variable and redeploy the API.
 
+## Deploy the backend and frontend as separate Vercel projects
+
+Create a backend Vercel project with Root Directory `backend` and the Express preset. Add `MONGODB_URI` as a secret environment variable. Create a separate frontend Vercel project with Root Directory `frontend` and the Vite preset.
+
+Add this environment variable to the frontend project's Production environment:
+
+```text
+VITE_API_URL=https://employee-management-peach-delta.vercel.app/api
+```
+
+The backend allows the current production frontend origin by default. If the frontend domain changes, set `CLIENT_ORIGINS` in the backend Vercel project's Production environment to the exact frontend origin (without a trailing slash), then redeploy the backend. Add preview origins separately if you need Preview deployments to call the API.
+
 ## Employee fields
 
 Name, email, phone number, department, designation, joining date, and status (`Active` or `Inactive`). Email addresses must be unique. Required fields and formats are validated in the browser and API.

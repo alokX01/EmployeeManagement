@@ -9,20 +9,61 @@ const employeeRoutes = require('./routes/employees');
 const app = express();
 const port = Number(process.env.PORT) || 5000;
 
-// In production on Vercel, allow the Vercel domain.
-// Locally, allow the Vite dev server.
-const allowedOrigins = (process.env.CLIENT_ORIGINS || process.env.CLIENT_ORIGIN || 'http://localhost:5173')
-  .split(',')
-  .map((origin) => origin.trim())
-  .filter(Boolean);
+// Allow local development and the deployed Vercel frontend. Extra origins can
+// be added through CLIENT_ORIGINS (comma-separated) or the older CLIENT_ORIGIN.
+const configuredOrigins = [process.env.CLIENT_ORIGINS, process.env.CLIENT_ORIGIN]
+  .filter(Boolean)
+  .flatMap((origins) => origins.split(','));
+const allowedOrigins = new Set([
+  'http://localhost:5173',
+  'https://employee-management-frontend-neon.vercel.app',
+  ...configuredOrigins.map((origin) => origin.trim()).filter(Boolean)
+]);
+let connectionPromise;
+
+// Reuse a MongoDB connection across requests handled by a warm Vercel function.
+async function connectToDatabase() {
+  if (!process.env.MONGODB_URI) {
+    throw new Error('MONGODB_URI is missing. Set it in the backend environment.');
+  }
+
+  if (mongoose.connection.readyState === 1) {
+    return mongoose.connection;
+  }
+
+  if (!connectionPromise) {
+    connectionPromise = mongoose.connect(process.env.MONGODB_URI)
+      .then((connection) => {
+        connectionPromise = undefined;
+        return connection;
+      })
+      .catch((error) => {
+        connectionPromise = undefined;
+        throw error;
+      });
+  }
+
+  return connectionPromise;
+}
 
 // Accept requests from the React app and read JSON request bodies.
 app.use(
   cors({
-    origin: (origin, callback) => callback(null, !origin || allowedOrigins.includes(origin))
+    origin: (origin, callback) => callback(null, !origin || allowedOrigins.has(origin))
   })
 );
 app.use(express.json({ limit: '20kb' }));
+
+// Connect before API routes run. Vercel imports this app without starting an
+// always-on server, so the database connection is established on demand.
+app.use('/api', async (req, res, next) => {
+  try {
+    await connectToDatabase();
+    next();
+  } catch (error) {
+    next(error);
+  }
+});
 
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok' });
@@ -58,21 +99,12 @@ app.use((error, req, res, next) => {
   return res.status(500).json({ message: 'Something went wrong. Please try again.' });
 });
 
-// ─── MongoDB connection (cached across warm invocations on Vercel) ───
-let isConnected = false;
+// Vercel recognizes the exported Express application and runs it as a function.
+module.exports = app;
 
-async function connectDB() {
-  if (isConnected) return;
-  if (!process.env.MONGODB_URI) {
-    throw new Error('MONGODB_URI is missing. Set it in Vercel Environment Variables.');
-  }
-  await mongoose.connect(process.env.MONGODB_URI);
-  isConnected = true;
-}
-
-// ─── Local development: connect then listen ───
-if (process.env.NODE_ENV !== 'production') {
-  connectDB()
+// Preserve the standalone local and Render server behavior.
+if (require.main === module) {
+  connectToDatabase()
     .then(() => {
       app.listen(port, '0.0.0.0', () => {
         console.log(`API listening on port ${port}`);
@@ -83,13 +115,3 @@ if (process.env.NODE_ENV !== 'production') {
       process.exit(1);
     });
 }
-
-// ─── Vercel serverless: export the app, connect on first request ───
-// Vercel's Express adapter calls this as a function.
-module.exports = app;
-
-// Also wrap it so the DB connects before each request in production.
-module.exports = async (req, res) => {
-  await connectDB();
-  return app(req, res);
-};
