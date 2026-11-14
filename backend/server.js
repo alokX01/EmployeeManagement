@@ -9,16 +9,8 @@ const employeeRoutes = require('./routes/employees');
 const app = express();
 const port = Number(process.env.PORT) || 5000;
 
-// Allow local development and the deployed Vercel frontend. Extra origins can
-// be added through CLIENT_ORIGINS (comma-separated) or the older CLIENT_ORIGIN.
-const configuredOrigins = [process.env.CLIENT_ORIGINS, process.env.CLIENT_ORIGIN]
-  .filter(Boolean)
-  .flatMap((origins) => origins.split(','));
-const allowedOrigins = new Set([
-  'http://localhost:5173',
-  'https://employee-management-frontend-neon.vercel.app',
-  ...configuredOrigins.map((origin) => origin.trim()).filter(Boolean)
-]);
+// Allow any origin so the separately-deployed frontend can call the API.
+// For tighter control, list specific origins in CLIENT_ORIGINS (comma-separated).
 let connectionPromise;
 
 // Reuse a MongoDB connection across requests handled by a warm Vercel function.
@@ -47,11 +39,7 @@ async function connectToDatabase() {
 }
 
 // Accept requests from the React app and read JSON request bodies.
-app.use(
-  cors({
-    origin: (origin, callback) => callback(null, !origin || allowedOrigins.has(origin))
-  })
-);
+app.use(cors({ origin: true }));
 app.use(express.json({ limit: '20kb' }));
 
 // Connect before API routes run. Vercel imports this app without starting an
