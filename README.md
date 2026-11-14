@@ -27,6 +27,38 @@ A small MERN employee directory with create, view, edit, delete, search, and sta
 
 To create a production frontend bundle, run `npm run build` from the project root.
 
+## Deploy the API to Render
+
+Create a **Web Service** from this repository on the `main` branch. Use these settings:
+
+| Setting | Value |
+| --- | --- |
+| Root Directory | `backend` |
+| Build Command | `npm install` |
+| Start Command | `npm start` |
+| Health Check Path | `/api/health` |
+
+Add these environment variables in Render:
+
+- `MONGODB_URI`: the MongoDB Atlas connection string. Add it as a secret; do not commit it.
+- `CLIENT_ORIGINS`: `http://localhost:5173` for now. After deploying the frontend, replace this with its exact Vercel URL. Multiple allowed origins can be separated by commas.
+
+Render provides `PORT` for the service, so it does not need to be set manually. The API waits for MongoDB before listening. Make sure your Atlas network access rules allow connections from the Render service.
+
+After Render deploys, open `https://<your-render-service>.onrender.com/api/health` and check that it returns `{"status":"ok"}`. Save the service URL for the frontend setup.
+
+## Deploy the frontend to Vercel
+
+Import the same repository into Vercel and set the project root directory to `frontend`. Vercel detects Vite; the build command is `npm run build` and the output directory is `dist`.
+
+Before deploying, add this Vercel environment variable for Production (and Preview if needed):
+
+```text
+VITE_API_URL=https://<your-render-service>.onrender.com/api
+```
+
+Use the actual Render URL from the API service. After the first Vercel deploy, copy its exact site URL into Render's `CLIENT_ORIGINS` variable and redeploy the API. This lets the browser call the Render API while keeping other website origins blocked.
+
 ## Employee fields
 
 Name, email, phone number, department, designation, joining date, and status (`Active` or `Inactive`). Email addresses must be unique. Required fields and formats are validated in the browser and API.
@@ -46,7 +78,7 @@ The frontend filters the loaded employee list locally. The list API also support
 
 ## Quick manual check
 
-1. Add an employee and confirm the row and summary counts update.
+1. Add an employee and confirm the row appears in the list.
 2. Search by name, email, department, or designation and try both status filters.
 3. Select an employee name to view the details, then edit and save it.
 4. Delete the employee and confirm it disappears from the list.

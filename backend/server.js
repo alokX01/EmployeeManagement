@@ -8,11 +8,15 @@ const employeeRoutes = require('./routes/employees');
 
 const app = express();
 const port = Number(process.env.PORT) || 5000;
+const allowedOrigins = (process.env.CLIENT_ORIGINS || process.env.CLIENT_ORIGIN || 'http://localhost:5173')
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean);
 
 // Accept requests from the React app and read JSON request bodies.
 app.use(
   cors({
-    origin: process.env.CLIENT_ORIGIN || 'http://localhost:5173'
+    origin: (origin, callback) => callback(null, !origin || allowedOrigins.includes(origin))
   })
 );
 app.use(express.json({ limit: '20kb' }));
@@ -58,8 +62,8 @@ async function start() {
   }
 
   await mongoose.connect(process.env.MONGODB_URI);
-  app.listen(port, () => {
-    console.log(`API listening on http://localhost:${port}`);
+  app.listen(port, '0.0.0.0', () => {
+    console.log(`API listening on port ${port}`);
   });
 }
 
