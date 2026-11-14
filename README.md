@@ -47,17 +47,21 @@ Render provides `PORT` for the service, so it does not need to be set manually. 
 
 After Render deploys, open `https://<your-render-service>.onrender.com/api/health` and check that it returns `{"status":"ok"}`. Save the service URL for the frontend setup.
 
-## Deploy the frontend to Vercel
+## Deploy both services together on Vercel
 
-Import the same repository into Vercel and set the project root directory to `frontend`. Vercel detects Vite; the build command is `npm run build` and the output directory is `dist`.
+The root `vercel.json` defines a Vercel Services project with two services: the Express API in `backend` and the Vite app in `frontend`. Import this repository into Vercel and keep the project root at the repository root so Vercel can read `vercel.json` and build both services.
 
-Before deploying, add this Vercel environment variable for Production (and Preview if needed):
+Add this environment variable to the Vercel project for Production and Preview:
 
-```text
-VITE_API_URL=https://<your-render-service>.onrender.com/api
-```
+- `MONGODB_URI`: your MongoDB Atlas connection string. Add it as a secret; do not commit it. Ensure your Atlas network access rules allow connections from Vercel.
 
-Use the actual Render URL from the API service. After the first Vercel deploy, copy its exact site URL into Render's `CLIENT_ORIGINS` variable and redeploy the API. This lets the browser call the Render API while keeping other website origins blocked.
+The `/api/*` rewrite sends browser API requests to the backend, and the catch-all rewrite sends the remaining paths to the frontend. The frontend already uses `/api` by default, so leave `VITE_API_URL` unset for this deployment. If that variable was configured for a separate Render backend deployment, remove it from the Vercel Services project.
+
+For local development with Vercel's routing, install or run the Vercel CLI and use `vercel dev` from the repository root. The existing `npm run dev` command also remains available for the local Vite and Express setup.
+
+## Deploy the frontend separately with a Render API
+
+If you deploy the API to Render instead of using the Vercel backend service, create a separate Vercel project rooted at `frontend`. Set `VITE_API_URL` to `https://<your-render-service>.onrender.com/api`, then add the exact Vercel site URL to Render's `CLIENT_ORIGINS` variable and redeploy the API.
 
 ## Employee fields
 

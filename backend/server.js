@@ -8,6 +8,9 @@ const employeeRoutes = require('./routes/employees');
 
 const app = express();
 const port = Number(process.env.PORT) || 5000;
+
+// In production on Vercel, allow the Vercel domain.
+// Locally, allow the Vite dev server.
 const allowedOrigins = (process.env.CLIENT_ORIGINS || process.env.CLIENT_ORIGIN || 'http://localhost:5173')
   .split(',')
   .map((origin) => origin.trim())
@@ -55,19 +58,38 @@ app.use((error, req, res, next) => {
   return res.status(500).json({ message: 'Something went wrong. Please try again.' });
 });
 
-// Connect to MongoDB first, then start accepting API requests.
-async function start() {
-  if (!process.env.MONGODB_URI) {
-    throw new Error('MONGODB_URI is missing. Copy backend/.env.example to backend/.env and set it.');
-  }
+// ─── MongoDB connection (cached across warm invocations on Vercel) ───
+let isConnected = false;
 
+async function connectDB() {
+  if (isConnected) return;
+  if (!process.env.MONGODB_URI) {
+    throw new Error('MONGODB_URI is missing. Set it in Vercel Environment Variables.');
+  }
   await mongoose.connect(process.env.MONGODB_URI);
-  app.listen(port, '0.0.0.0', () => {
-    console.log(`API listening on port ${port}`);
-  });
+  isConnected = true;
 }
 
-start().catch((error) => {
-  console.error(`Could not start the API: ${error.message}`);
-  process.exit(1);
-});
+// ─── Local development: connect then listen ───
+if (process.env.NODE_ENV !== 'production') {
+  connectDB()
+    .then(() => {
+      app.listen(port, '0.0.0.0', () => {
+        console.log(`API listening on port ${port}`);
+      });
+    })
+    .catch((error) => {
+      console.error(`Could not start the API: ${error.message}`);
+      process.exit(1);
+    });
+}
+
+// ─── Vercel serverless: export the app, connect on first request ───
+// Vercel's Express adapter calls this as a function.
+module.exports = app;
+
+// Also wrap it so the DB connects before each request in production.
+module.exports = async (req, res) => {
+  await connectDB();
+  return app(req, res);
+};
