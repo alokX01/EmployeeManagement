@@ -1,10 +1,21 @@
 // This is the API entry point. It sets up Express and connects the app to MongoDB.
-require('dotenv').config();
+const path = require('path');
+require('dotenv').config({ path: path.join(__dirname, '.env') });
 
 const cors = require('cors');
 const express = require('express');
 const mongoose = require('mongoose');
+const authRoutes = require('./routes/auth');
+const dashboardRoutes = require('./routes/dashboard');
 const employeeRoutes = require('./routes/employees');
+const departmentRoutes = require('./routes/departments');
+const attendanceRoutes = require('./routes/attendance');
+const leaveRoutes = require('./routes/leaves');
+const payrollRoutes = require('./routes/payroll');
+const performanceRoutes = require('./routes/performance');
+const recruitmentRoutes = require('./routes/recruitment');
+const announcementRoutes = require('./routes/announcements');
+const reportRoutes = require('./routes/reports');
 
 const app = express();
 const port = Number(process.env.PORT) || 5000;
@@ -54,11 +65,24 @@ app.use('/api', async (req, res, next) => {
 });
 
 app.get('/api/health', (req, res) => {
-  res.json({ status: 'ok' });
+  res.json({
+    status: 'ok',
+    database: mongoose.connection.readyState === 1 ? 'connected' : 'disconnected'
+  });
 });
 
-// Send employee requests to the CRUD routes.
+// API routes
+app.use('/api/auth', authRoutes);
+app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/employees', employeeRoutes);
+app.use('/api/departments', departmentRoutes);
+app.use('/api/attendance', attendanceRoutes);
+app.use('/api/leaves', leaveRoutes);
+app.use('/api/payroll', payrollRoutes);
+app.use('/api/performance', performanceRoutes);
+app.use('/api/recruitment', recruitmentRoutes);
+app.use('/api/announcements', announcementRoutes);
+app.use('/api/reports', reportRoutes);
 
 app.use((req, res) => {
   res.status(404).json({ message: 'Route not found' });

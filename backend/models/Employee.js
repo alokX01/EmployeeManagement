@@ -1,6 +1,31 @@
 const mongoose = require('mongoose');
 
+const checklistItemSchema = new mongoose.Schema(
+  {
+    task: { type: String, required: true, trim: true, maxlength: 160 },
+    completed: { type: Boolean, default: false },
+    completedAt: { type: Date, default: null }
+  },
+  { _id: true }
+);
+
+const documentSchema = new mongoose.Schema(
+  {
+    title: { type: String, required: true, trim: true, maxlength: 120 },
+    category: {
+      type: String,
+      enum: ['ID Proof', 'Contract', 'Offer Letter', 'Tax', 'Certificate', 'Policy', 'Other'],
+      default: 'Other'
+    },
+    url: { type: String, required: true, trim: true, maxlength: 500 },
+    uploadedAt: { type: Date, default: Date.now },
+    uploadedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null }
+  },
+  { _id: true }
+);
+
 // Define the employee fields and the rules each saved record must follow.
+// All new HRMS fields are optional so existing employee documents stay 100% compatible.
 const employeeSchema = new mongoose.Schema(
   {
     name: {
@@ -44,11 +69,75 @@ const employeeSchema = new mongoose.Schema(
     status: {
       type: String,
       enum: {
-        values: ['Active', 'Inactive'],
-        message: 'Status must be Active or Inactive'
+        values: ['Active', 'Inactive', 'On Leave', 'Onboarding', 'Terminated'],
+        message: 'Invalid employment status'
       },
       default: 'Active',
       required: true
+    },
+    employeeCode: {
+      type: String,
+      trim: true,
+      maxlength: [32, 'Employee code cannot exceed 32 characters'],
+      default: ''
+    },
+    departmentId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Department',
+      default: null
+    },
+    reportingManagerId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Employee',
+      default: null
+    },
+    employmentType: {
+      type: String,
+      enum: ['Full-time', 'Part-time', 'Contract', 'Intern'],
+      default: 'Full-time'
+    },
+    workLocation: {
+      type: String,
+      trim: true,
+      maxlength: [100, 'Work location cannot exceed 100 characters'],
+      default: ''
+    },
+    dateOfBirth: {
+      type: Date,
+      default: null
+    },
+    address: {
+      type: String,
+      trim: true,
+      maxlength: [300, 'Address cannot exceed 300 characters'],
+      default: ''
+    },
+    emergencyContact: {
+      name: { type: String, trim: true, maxlength: 100, default: '' },
+      phone: { type: String, trim: true, maxlength: 30, default: '' },
+      relation: { type: String, trim: true, maxlength: 50, default: '' }
+    },
+    documents: {
+      type: [documentSchema],
+      default: []
+    },
+    onboardingChecklist: {
+      type: [checklistItemSchema],
+      default: []
+    },
+    offboardingChecklist: {
+      type: [checklistItemSchema],
+      default: []
+    },
+    exitDate: {
+      type: Date,
+      default: null
+    },
+    exitReason: {
+      type: String,
+      trim: true,
+      maxlength: 300,
+      default: ''
     }
   },
   { timestamps: true }
